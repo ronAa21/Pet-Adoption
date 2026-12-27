@@ -14,11 +14,18 @@ const PORT = process.env.PORT || 10000;
 const uploadsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "uploads");
 app.use("/uploads", express.static(uploadsDir));
 
+// Allowed browser origins: local dev, deployed frontends, plus FRONTEND_URL (comma-separated)
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://pet-adoption-web-t3i8.onrender.com',
+  'https://pet-adoption-1-y4pl.onrender.com',
+  ...(process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.split(',').map((origin) => origin.trim()).filter(Boolean)
+    : [])
+];
+
 app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'https://pet-adoption-web-t3i8.onrender.com'
-  ],
+  origin: allowedOrigins,
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true

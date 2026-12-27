@@ -3,8 +3,21 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+// Cloud URL (e.g. Aiven): strip sslmode so the explicit ssl option below is used
+// instead of pg's strict verify-full behaviour (Aiven uses its own CA chain).
+function cloudConnectionString(url) {
+  if (!url) return url;
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.delete("sslmode");
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
 const poolConfig = process.env.USE_CLOUD_DB === 'true' ? {
-  connectionString: process.env.DB_URL,
+  connectionString: cloudConnectionString(process.env.DB_URL),
   ssl: { rejectUnauthorized: false }, // Required for cloud Postgres connections
   max: 5
 } : {
