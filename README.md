@@ -20,4 +20,4 @@ Built using Python and Scikit-learn
 - Integrated with Node.js backend for real-time predictions
 
 ### 🗄️ Relational Database
-- MySQL database managing users, pets, swipes, and preferences
+- PostgreSQL database managing users, pets, swipes, and preferences

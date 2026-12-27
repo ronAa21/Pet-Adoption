@@ -1,12 +1,18 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
 import pet from "./routes/pet-backend.js";
 
 dotenv.config();
 const app = express();
 
 const PORT = process.env.PORT || 10000;
+
+// Uploaded pet photos are stored in backend/uploads and served at /uploads
+const uploadsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "uploads");
+app.use("/uploads", express.static(uploadsDir));
 
 app.use(cors({
   origin: [

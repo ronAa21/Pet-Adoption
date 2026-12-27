@@ -1,9 +1,13 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-import mysql.connector
+import psycopg2
+import psycopg2.extras
 import joblib
 import numpy as np
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
@@ -18,27 +22,31 @@ pet_ids_map = joblib.load('pet-ids.pkl')
 
 
 def get_db_connection():
-    # Use environment variables for Render deployment
+    # Cloud database URL takes priority (Render deployment)
+    db_url = os.getenv('DB_URL')
+    if db_url:
+        return psycopg2.connect(db_url)
+
     db_host = os.getenv('DB_HOST')
-    
-    if db_host:
-        # Production (Render) - using Aiven cloud database
-        return mysql.connector.connect(
+
+    if db_host and db_host != 'localhost':
+        # Production (Render) - using cloud PostgreSQL database
+        return psycopg2.connect(
             host=db_host,
             user=os.getenv('DB_USER'),
             password=os.getenv('DB_PASSWORD'),
-            database=os.getenv('DB_NAME'),
-            port=int(os.getenv('DB_PORT', 3306)),
-            ssl_disabled=False
+            dbname=os.getenv('DB_NAME'),
+            port=int(os.getenv('DB_PORT', 5432)),
+            sslmode='require'
         )
     else:
         # Local development
-        return mysql.connector.connect(
+        return psycopg2.connect(
             host="localhost",
-            port=3307,
-            user="root",
-            password="Aaronpagente212005",
-            database="pet_society"
+            port=int(os.getenv('DB_PORT', 5432)),
+            user=os.getenv('DB_USER', 'postgres'),
+            password=os.getenv('DB_PASSWORD', 'postgres'),
+            dbname=os.getenv('DB_NAME', 'pet_society')
         )
 
 
@@ -84,16 +92,16 @@ def recommend():
         # 5. Convert indices to actual Pet IDs from our database
         recommended_ids = [int(pet_ids_map[i]) for i in indices[0]]
 
-        # 6. Fetch full pet details from MySQL for the matched IDs
+        # 6. Fetch full pet details from PostgreSQL for the matched IDs
         db = get_db_connection()
-        cursor = db.cursor(dictionary=True)
+        cursor = db.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
         # Using IN (%s, %s, %s) to get all 3 pets in one query
         format_strings = ','.join(['%s'] * len(recommended_ids))
         query = f"SELECT id, name, species, age, description, image_url FROM pets WHERE id IN ({format_strings})"
 
         cursor.execute(query, tuple(recommended_ids))
-        pets = cursor.fetchall()
+        pets = [dict(row) for row in cursor.fetchall()]
 
         cursor.close()
         db.close()

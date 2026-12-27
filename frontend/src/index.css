@@ -1,3 +1,291 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Nunito:wght@600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Branded scrollbar (green thumb, transparent track) */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #0B7A55 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #0B7A55;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #08684A;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Paint the canvas behind the scrollbar so the transparent track blends
+   into each page's background instead of showing the default white. */
+html:has(.paw-bg),
+html:has(.find) {
+  background: radial-gradient(circle at 50% 40%, #22A876, #08684A 75%) fixed;
+}
+
+html:has(.match) {
+  background: #063F2D;
+}
+
+html:has(.bg-gray-50) {
+  background: #F9FAFB;
+}
+
+/* Shared app shell (Find Pets, Your Pets, Notifications, Profile) */
+.site {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  font-family: Nunito, sans-serif;
+  color: #12140F;
+  background: radial-gradient(circle at 50% 40%, #22A876, #08684A 75%);
+}
+
+.site-nav {
+  width: 100%;
+  max-width: 1056px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 20px;
+  background: #FFFDF8;
+  border-radius: 999px;
+}
+
+.site-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 24px "Bricolage Grotesque", sans-serif;
+  color: #12140F;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-logo svg {
+  width: 26px;
+  height: 26px;
+  fill: #0B7A55;
+  flex-shrink: 0;
+}
+
+.site-logo b {
+  color: #0B7A55;
+}
+
+.site-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.site-links a {
+  padding: 10px 18px;
+  border-radius: 999px;
+  color: #12140F;
+  font-weight: 800;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+
+.site-links a:hover {
+  background: #F3F0E8;
+}
+
+.site-links a[aria-current] {
+  background: #E7F6EF;
+  color: #0B7A55;
+}
+
+.site-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: #E5484D;
+  vertical-align: top;
+}
+
+.site-label-short {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .site {
+    padding-bottom: 96px;
+  }
+
+  .site-links {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+    z-index: 5;
+    justify-content: space-around;
+    padding: 8px;
+    background: #FFFDF8;
+    border-radius: 999px;
+    box-shadow: 0 12px 30px rgba(0, 40, 25, 0.25);
+  }
+
+  .site-links a {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .site-label-full {
+    display: none;
+  }
+
+  .site-label-short {
+    display: inline;
+  }
+
+  /* Auth card on mobile: less rounded inputs and tighter padding */
+  .auth-card {
+    padding: 30px 24px 26px;
+  }
+
+  .auth-card input {
+    border-radius: 16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@keyframes auth-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-fade-in {
+  animation: auth-fade-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes success-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.success-pop {
+  animation: success-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes success-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.success-rise {
+  animation: success-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.success-rise-delay {
+  animation-delay: 0.14s;
+}
+
+@keyframes quiz-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes quiz-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.quiz-slide-next {
+  animation: quiz-slide-next 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.quiz-slide-prev {
+  animation: quiz-slide-prev 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes quiz-paw-pop {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.5);
+  }
+  65% {
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.quiz-paw-pop {
+  animation: quiz-paw-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-fade-in,
+  .success-pop,
+  .success-rise,
+  .quiz-slide-next,
+  .quiz-slide-prev,
+  .quiz-paw-pop {
+    animation: none;
+  }
+}

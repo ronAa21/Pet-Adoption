@@ -1,5 +1,7 @@
 # Dependencies
 node_modules/
+.venv/
+__pycache__/
 
 # Environment variables
 .env
@@ -10,6 +12,9 @@ dist/
 
 # ML model files (generated on server)
 ml/*.pkl
+
+# Uploaded pet photos (runtime files)
+backend/uploads/
 
 # System files (Mac/Windows junk)
 .DS_Store

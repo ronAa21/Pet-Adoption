@@ -1,16 +1,20 @@
+import os
 import pandas as pd
-import mysql.connector
+import psycopg2
 import joblib
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
+from dotenv import load_dotenv
 
-db = mysql.connector.connect(
-    host="localhost",
-    port="3307",
-    user="root",
-    password="Aaronpagente212005",
-    database="pet_society"
+load_dotenv()
+
+db = psycopg2.connect(
+    host=os.getenv('DB_HOST', 'localhost'),
+    port=int(os.getenv('DB_PORT', 5432)),
+    user=os.getenv('DB_USER', 'postgres'),
+    password=os.getenv('DB_PASSWORD', '@postgres123'),
+    dbname=os.getenv('DB_NAME', 'pet_society')
 )
 
 query = "select id, energy_score, independence_score, kid_friendly_score, space_needed_score, shedding_score FROM pets"

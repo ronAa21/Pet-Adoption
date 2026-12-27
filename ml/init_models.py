@@ -1,10 +1,13 @@
 import os
 import pandas as pd
-import mysql.connector
+import psycopg2
 import joblib
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
+from dotenv import load_dotenv
+
+load_dotenv()
 
 def init_models():
     """Generate ML models if they don't exist"""
@@ -15,24 +18,27 @@ def init_models():
     print("🔄 Generating ML models...")
     
     # Connect to database
+    db_url = os.getenv('DB_URL')
     db_host = os.getenv('DB_HOST', 'localhost')
-    
-    if db_host != 'localhost':
-        db = mysql.connector.connect(
+
+    if db_url:
+        db = psycopg2.connect(db_url)
+    elif db_host != 'localhost':
+        db = psycopg2.connect(
             host=db_host,
             user=os.getenv('DB_USER'),
             password=os.getenv('DB_PASSWORD'),
-            database=os.getenv('DB_NAME'),
-            port=int(os.getenv('DB_PORT', 3306)),
-            ssl_disabled=False
+            dbname=os.getenv('DB_NAME'),
+            port=int(os.getenv('DB_PORT', 5432)),
+            sslmode='require'
         )
     else:
-        db = mysql.connector.connect(
+        db = psycopg2.connect(
             host="localhost",
-            port=3307,
-            user="root",
-            password="Aaronpagente212005",
-            database="pet_society"
+            port=int(os.getenv('DB_PORT', 5432)),
+            user=os.getenv('DB_USER', 'postgres'),
+            password=os.getenv('DB_PASSWORD', '@postgres123'),
+            dbname=os.getenv('DB_NAME', 'pet_society')
         )
     
     # Fetch pet data (only 4 features available in cloud DB)

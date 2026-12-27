@@ -2,136 +2,193 @@ import api from "../../Axios";
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { toast } from 'sonner';
+import AuthLayout, { inputClass, labelClass, buttonClass, errorInputClass, Spinner, FieldError } from "../components/AuthLayout";
+import AuthSuccess from "../components/AuthSuccess";
+import { validateUsername, validateEmail, validatePassword, getPasswordStrength } from "./validation";
+import dogPeek from "../assets/pet-dog-peek.png";
 
 function Signup() {
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPass] = useState("");
   const [confPass, setConfPass] = useState("");
+  const [errors, setErrors] = useState({});
+  const [status, setStatus] = useState("idle");
   const navigate = useNavigate();
+
+  const strength = getPasswordStrength(password);
 
   // loading states
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
 
-  async function submit() {
+  function clearError(field) {
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
+  }
 
-    if(password !== confPass) {
-      toast.error('Signup failed', {
-        description: "Password do not match",
-      });
-      return
-    };
+  async function submit(e) {
+    e.preventDefault();
+
+    const nextErrors = {};
+    const usernameError = validateUsername(username);
+    if(usernameError) nextErrors.username = usernameError;
+
+    const emailError = validateEmail(email);
+    if(emailError) nextErrors.email = emailError;
+
+    const passwordError = validatePassword(password);
+    if(passwordError) nextErrors.password = passwordError;
+
+    if(!confPass) {
+      nextErrors.confPass = "Please confirm your password";
+    } else if(password && password !== confPass) {
+      nextErrors.confPass = "Passwords don't match.";
+    }
+
+    setErrors(nextErrors);
+    if(Object.keys(nextErrors).length > 0) return;
 
     setLoading(true);
 
     try {
+      await api.post("/pet/signup", { username: username.trim(), email: email.trim(), password });
 
-      const res = await api.post("/pet/signup", { email, password });
-
-      navigate("/login");
-    } catch (error) {
-        toast.error('Signup failed', {
-          description: error.message,
-        });
-    } finally {
       setLoading(false);
+      setStatus("success");
+    } catch (error) {
+      setLoading(false);
+
+      if(error.response?.status === 409) {
+        const field = error.response.data.field === "username" ? "username" : "email";
+        setErrors({ [field]: error.response.data.message });
+      } else {
+        toast.error('Signup failed', {
+          description: error.response?.data?.message || error.message,
+        });
+      }
     }
   }
 
-  if(loading) {
-    return <div className="min-h-screen flex items-center justify-center text-teal-600 font-bold text-xl">
-        signing in... 
-      </div>
+  if(status === "success") {
+    return (
+      <AuthLayout pet={dogPeek}>
+        <AuthSuccess title="Welcome to the pack!" subtitle="Your account is ready.">
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() => navigate("/login")}
+          >
+            Start browsing
+          </button>
+        </AuthSuccess>
+      </AuthLayout>
+    );
   }
 
-  return(
-    <div>
-      <div className="min-h-screen flex items-center justify-center bg-orange-50 p-4">
-      
-      {/* Main Card Container */}
-      <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
-        
-        {/* Left Side: Image & Branding */}
-        <div className="w-full md:w-1/2 bg-teal-600 p-10 flex flex-col justify-center items-center text-center relative">
-            {/* You can replace this src with a real pet image URL */}
-            <img 
-              src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
-              alt="Cute Dog" 
-              className="rounded-full w-48 h-48 object-cover mb-6 border-4 border-white shadow-lg"
-            />
-            <h2 className="text-3xl font-bold text-white mb-2">Find Your Best Friend</h2>
-            <p className="text-teal-100">Join our community and swipe to find the pet that matches your vibe.</p>
-            
-            {/* Decorative Circles */}
-            <div className="absolute top-0 left-0 w-20 h-20 bg-teal-500 rounded-full -translate-x-10 -translate-y-10 opacity-50"></div>
-            <div className="absolute bottom-0 right-0 w-32 h-32 bg-teal-700 rounded-full translate-x-10 translate-y-10 opacity-50"></div>
-        </div>
-
-        {/* Right Side: The Form */}
-        <div className="w-full md:w-1/2 p-10 flex flex-col justify-center">
-          <div className="text-center md:text-left mb-8">
-            <h1 className="text-3xl font-extrabold text-gray-800">Create Account</h1>
-            <p className="text-gray-500 text-sm mt-2">Start your adoption journey today!</p>
-          </div>
-
-          <form className="flex flex-col gap-5">
-            
-            {/* Email Input */}
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-semibold text-gray-600 ml-1">Email Address</label>
-              <input 
-                type="email" 
-                placeholder="you@example.com" 
-                className="w-full bg-gray-50 border border-gray-200 text-gray-800 p-3 rounded-xl outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-100 transition-all"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-
-            {/* Password Input */}
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-semibold text-gray-600 ml-1">Password</label>
-              <input 
-                type="password" 
-                placeholder="••••••••" 
-                className="w-full bg-gray-50 border border-gray-200 text-gray-800 p-3 rounded-xl outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-100 transition-all"
-                value={password}
-                onChange={(e) => setPass(e.target.value)}
-              />
-            </div>
-
-            {/* Confirm Password (Optional UI element) */}
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-semibold text-gray-600 ml-1">Confirm Password</label>
-              <input 
-                type="password" 
-                placeholder="••••••••" 
-                className="w-full bg-gray-50 border border-gray-200 text-gray-800 p-3 rounded-xl outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-100 transition-all"
-                value={confPass}
-                onChange={(e) => setConfPass(e.target.value)}
-              />
-            </div>
-
-            {/* Sign Up Button */}
-            <button 
-            type="button"
-            className="mt-4 w-full bg-orange-500 text-white font-bold text-lg p-3 rounded-xl hover:bg-orange-600 transition-all shadow-lg shadow-orange-200 active:scale-[0.98]" onClick={submit}>
-              Join the Pack 🐾
-            </button>
-          </form>
-
-          {/* Login Link */}
-          <p className="text-center text-gray-500 text-sm mt-8">
-            Already have an account? 
-            <Link to="/login" className="text-teal-600 font-bold ml-1 hover:underline">
-              Log in here
-            </Link>
-          </p>
-
-        </div>
+  return (
+    <AuthLayout pet={dogPeek}>
+      <div className="text-center">
+        <h1 className="text-[30px] font-extrabold tracking-tight text-[#0B0B0B]">Create account</h1>
+        <p className="mt-2 text-[15px] text-[#6B7280]">Start your adoption journey today.</p>
       </div>
-    </div>
-    </div>
+
+      <form className="mt-6 flex flex-col gap-4" onSubmit={submit} noValidate>
+        {/* Username Input */}
+        <div>
+          <label htmlFor="username" className={labelClass}>Username</label>
+          <input
+            id="username"
+            type="text"
+            placeholder="e.g. pawsandclaws"
+            autoComplete="username"
+            className={`${inputClass} ${errors.username ? errorInputClass : ""}`}
+            value={username}
+            onChange={(e) => { setUsername(e.target.value); clearError("username"); }}
+          />
+          <FieldError>{errors.username}</FieldError>
+        </div>
+
+        {/* Email Input */}
+        <div>
+          <label htmlFor="email" className={labelClass}>Email address</label>
+          <input
+            id="email"
+            type="email"
+            placeholder="you@example.com"
+            autoComplete="email"
+            className={`${inputClass} ${errors.email ? errorInputClass : ""}`}
+            value={email}
+            onChange={(e) => { setEmail(e.target.value); clearError("email"); }}
+          />
+          <FieldError>{errors.email}</FieldError>
+        </div>
+
+        {/* Password Input */}
+        <div>
+          <label htmlFor="password" className={labelClass}>Password</label>
+          <input
+            id="password"
+            type="password"
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+            className={`${inputClass} ${errors.password ? errorInputClass : ""}`}
+            value={password}
+            onChange={(e) => { setPass(e.target.value); clearError("password"); }}
+          />
+          <FieldError>{errors.password}</FieldError>
+
+          {strength && (
+            <div className="mt-2 flex items-center gap-2.5 px-1">
+              <div className="flex flex-1 gap-1.5">
+                {[1, 2, 3].map((n) => (
+                  <span
+                    key={n}
+                    className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                      n <= strength.level ? strength.barClass : "bg-[#E2E8ED]"
+                    }`}
+                  />
+                ))}
+              </div>
+              <span className={`text-[12px] font-semibold ${strength.textClass}`} aria-live="polite">
+                {strength.label}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Confirm Password */}
+        <div>
+          <label htmlFor="confirm-password" className={labelClass}>Confirm password</label>
+          <input
+            id="confirm-password"
+            type="password"
+            placeholder="Type it again"
+            autoComplete="new-password"
+            className={`${inputClass} ${errors.confPass ? errorInputClass : ""}`}
+            value={confPass}
+            onChange={(e) => { setConfPass(e.target.value); clearError("confPass"); }}
+          />
+          <FieldError>{errors.confPass}</FieldError>
+        </div>
+
+        {/* Sign Up Button */}
+        <button
+          type="submit"
+          disabled={loading}
+          className={buttonClass}
+        >
+          {loading && <Spinner />}
+          {loading ? "Creating account..." : "Join the pack"}
+        </button>
+      </form>
+
+      {/* Login Link */}
+      <p className="mt-5 text-center text-sm text-[#6B7280]">
+        Already have an account?{" "}
+        <Link to="/login" className="font-semibold text-[#0B7A58] hover:underline">
+          Log in
+        </Link>
+      </p>
+    </AuthLayout>
   )
 }
 
